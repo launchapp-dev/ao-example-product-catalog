@@ -1,0 +1,237 @@
+phases:
+  ingest-products:
+    mode: agent
+    agent: data-ingestor
+    directive: |
+      Ingest raw product data from `data/products-raw.csv`.
+
+      Steps:
+      1. Read `data/products-raw.csv` using the filesystem MCP
+      2. Parse all rows — handle quoted fields, special characters, and UTF-8 encoding
+      3. Normalize each product into the canonical schema:
+         - id: use existing ID or generate UUID
+         - name: trim whitespace
+         - category + subcategory: normalize casing (Title Case)
+         - price: split into { amount: number, currency: string }
+         - raw_description: preserve as-is, strip HTML tags only
+         - sku: use existing or generate AUTO-{CATEGORY}-{INDEX}
+      4. Validate required fields; collect validation_issues for each product
+      5. Write output to `output/products-normalized.json` using this exact schema:
+         {
+           "products": [...],
+           "metadata": {
+             "ingested_at": "<ISO timestamp>",
+             "total_records": N,
+             "passed": N,
+             "warnings": N,
+             "failed": N
+           },
+           "validation_issues": [{ "product_id": "...", "field": "...", "severity": "...", "message": "..." }]
+         }
+      6. Print a summary of ingestion results to stdout
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  generate-seo-content:
+    mode: agent
+    agent: seo-writer
+    directive: |
+      Generate SEO-optimized content for all products in `output/products-normalized.json`.
+
+      Steps:
+      1. Read `output/products-normalized.json`
+      2. Read `config/seo-guidelines.json` for brand voice rules and category-specific guidance
+      3. For each product, generate the full SEO content package:
+         - title: max 60 chars, primary keyword near front
+         - meta_description: 120-155 chars, includes a CTA
+         - long_description: 300-500 words, 3 paragraphs minimum
+         - features: array of 5-8 bullet strings, each under 120 chars
+         - keywords: array of 10-15 strings, mix of short and long-tail
+      4. Add the `seo` object to each product record
+      5. Write to `output/products-seo.json` (same schema as input, with `seo` field added)
+
+      Quality check before writing:
+      - Ensure no title exceeds 60 chars
+      - Ensure no meta_description exceeds 155 chars
+      - Ensure every product has at least 5 feature bullets
+      - Flag any product where description is under 200 words (warn but continue)
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  extract-attributes:
+    mode: agent
+    agent: attribute-extractor
+    directive: |
+      Extract structured product attributes from SEO-enriched data in `output/products-seo.json`.
+
+      Steps:
+      1. Read `output/products-seo.json`
+      2. For each product, extract the `attributes` object by analyzing:
+         - `raw_description` field (primary source)
+         - `seo.long_description` (secondary source)
+         - `name` field (for obvious attributes like color, size)
+      3. Populate the attributes object:
+         {
+           "dimensions": { "length": {"value": N, "unit": "cm"}, ... } or null,
+           "weight": { "value": N, "unit": "kg" } or null,
+           "materials": ["string", ...] or [],
+           "colors": ["string", ...] or [],
+           "sizes": ["string", ...] or [],
+           "care_instructions": ["string", ...] or [],
+           "compatibility": ["string", ...] or [],
+           "certifications": ["string", ...] or [],
+           "warranty": "string" or null,
+           "country_of_origin": "string" or null
+         }
+      4. For dimensions/weight: always provide BOTH metric and imperial values as separate keys:
+         dimensions.metric and dimensions.imperial
+      5. Flag any attributes that seem implausible (log to stderr, still include them)
+      6. Write output to `output/products-attributed.json`
+
+      Do not fabricate attributes. Use null or empty array when information is genuinely absent.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  create-image-prompts:
+    mode: agent
+    agent: image-prompter
+    directive: |
+      Create AI image generation prompts for all products in `output/products-attributed.json`.
+
+      Steps:
+      1. Read `output/products-attributed.json`
+      2. For each product, generate exactly 3 image prompts using the established formulas:
+         - hero: Clean product isolation on white/neutral background
+         - lifestyle: Product in use by realistic target customer in appropriate environment
+         - detail: Extreme close-up of the most distinctive material, texture, or feature
+      3. Each prompt must be 40-80 words, specific to THIS product (not generic)
+      4. Include a `negative_prompt` field with 3-5 common issues to avoid for that product type
+      5. Add `style_tags` array: relevant artistic styles/platforms (e.g., ["Midjourney v6", "photorealistic", "commercial"])
+      6. Structure the `image_prompts` object:
+         {
+           "hero": { "prompt": "...", "negative_prompt": "...", "style_tags": [...] },
+           "lifestyle": { "prompt": "...", "negative_prompt": "...", "style_tags": [...] },
+           "detail": { "prompt": "...", "negative_prompt": "...", "style_tags": [...] }
+         }
+      7. Write output to `output/products-with-images.json`
+      8. Also write a standalone file `output/image-prompts.json` containing ONLY product IDs and their prompts
+         (for easy batch submission to image generation APIs)
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  translate-markets:
+    mode: agent
+    agent: translator
+    directive: |
+      Translate all enriched product content for the configured target markets.
+
+      Steps:
+      1. Read `output/products-with-images.json`
+      2. Read `config/markets.json` for target locales and market-specific rules
+      3. For each product, translate the following fields into each target locale:
+         - seo.title (respect per-locale character limits in markets.json)
+         - seo.meta_description
+         - seo.long_description (preserve paragraph breaks, adapt idioms)
+         - seo.features (each bullet — adapt culturally, not just linguistically)
+      4. Structure translations as:
+         {
+           "translations": {
+             "es-ES": { "title": "...", "meta_description": "...", "long_description": "...", "features": [...] },
+             "fr-FR": { ... },
+             "de-DE": { ... },
+             "ja-JP": { ... }
+           }
+         }
+      5. Write main output to `output/products-translated.json` (complete catalog with translations)
+      6. Write per-market catalog files:
+         - `output/catalog-es.json` — products with es-ES content in `localized` field
+         - `output/catalog-fr.json` — products with fr-FR content in `localized` field
+         - `output/catalog-de.json` — products with de-DE content in `localized` field
+         - `output/catalog-ja.json` — products with ja-JP content in `localized` field
+      7. Validate: confirm no English strings leaked into translated fields (spot-check at least 5 products)
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  qa-review:
+    mode: agent
+    agent: qa-reviewer
+    directive: |
+      Perform comprehensive quality review of the enriched and translated catalog.
+
+      Steps:
+      1. Read `output/products-translated.json` (the complete enriched catalog)
+      2. Read `config/quality-rubric.json` for exact scoring thresholds
+      3. Score each product across all 4 dimensions (SEO, Attributes, Translation, Image Prompts)
+      4. Calculate weighted overall score per product
+      5. Calculate catalog-level aggregate scores
+      6. Identify specific issues with product_id, field path, severity, and description
+      7. Apply verdict logic:
+         - If catalog overall score ≥ 85: verdict = "pass"
+         - If catalog overall score 70-84: verdict = "rework" (identify the top 3 issues to fix)
+         - If catalog overall score < 70: verdict = "fail" (systematic failure, re-examine from ingestion)
+
+      Output your analysis text first, then emit the decision contract JSON as the FINAL line:
+      {
+        "verdict": "pass" | "rework" | "fail",
+        "reasoning": "explanation of the verdict",
+        "issues": [{ "product_id": "...", "field": "...", "severity": "critical|warning|info", "description": "..." }],
+        "scores": {
+          "seo_quality": 0-100,
+          "attribute_completeness": 0-100,
+          "translation_quality": 0-100,
+          "image_prompt_quality": 0-100,
+          "overall": 0-100
+        },
+        "rework_instructions": "Specific guidance for what to fix on rework (only present on rework verdict)"
+      }
+    capabilities:
+      mutates_state: false
+      writes_files: false
+    decision_contract:
+      required_fields:
+        - verdict
+        - reasoning
+        - issues
+        - scores
+
+  finalize-catalog:
+    mode: agent
+    agent: data-ingestor
+    directive: |
+      Compile the final catalog package from the QA-approved enriched products.
+
+      Steps:
+      1. Read `output/products-translated.json`
+      2. Build the final catalog JSON `output/catalog-final.json`:
+         - Include ALL enriched fields: seo, attributes, image_prompts, translations
+         - Add top-level metadata:
+           {
+             "metadata": {
+               "generated_at": "<ISO timestamp>",
+               "pipeline_version": "1.0.0",
+               "total_products": N,
+               "markets": ["en-US", "es-ES", "fr-FR", "de-DE", "ja-JP"],
+               "categories": { "<category>": N },
+               "qa_scores": { copy the scores object from QA review }
+             }
+           }
+      3. Generate `output/catalog-summary.md` — a human-readable Markdown report:
+         - Total products processed and by category
+         - Pipeline run date and duration
+         - Per-market translation counts
+         - QA scores (overall and by dimension)
+         - Top 5 products by SEO score
+         - Image prompts generated (hero/lifestyle/detail counts)
+      4. Ensure per-market files are up to date (re-write if needed):
+         catalog-es.json, catalog-fr.json, catalog-de.json, catalog-ja.json
+      5. Validate the final JSON is well-formed (no syntax errors, required top-level keys present)
+      6. Print final summary: "Catalog finalized. N products across M markets."
+    capabilities:
+      mutates_state: true
+      writes_files: true
+      requires_commit: false

@@ -1,0 +1,85 @@
+{
+  "thresholds": {
+    "pass": 85,
+    "rework": 70,
+    "fail": 0
+  },
+  "dimension_weights": {
+    "seo_quality": 0.30,
+    "attribute_completeness": 0.25,
+    "translation_quality": 0.25,
+    "image_prompt_quality": 0.20
+  },
+  "seo_quality": {
+    "title": {
+      "ideal_range": [40, 60],
+      "penalty_under_30": 40,
+      "penalty_over_60": 30,
+      "must_contain_keyword": true
+    },
+    "meta_description": {
+      "ideal_range": [120, 155],
+      "penalty_no_cta": 20,
+      "penalty_trailing_ellipsis": 15,
+      "penalty_over_155": 25
+    },
+    "long_description": {
+      "min_words": 300,
+      "max_words": 500,
+      "penalty_under_200_words": 30,
+      "penalty_over_600_words": 10,
+      "required_keyword_mentions": 3
+    },
+    "features": {
+      "min_bullets": 5,
+      "max_bullets": 8,
+      "penalty_under_5": 20,
+      "max_chars_per_bullet": 120
+    },
+    "keywords": {
+      "min_count": 10,
+      "penalty_under_10": 15
+    }
+  },
+  "attribute_completeness": {
+    "required_fields": {
+      "fields": ["name", "category", "price", "sku"],
+      "weight": 40,
+      "penalty_per_missing": 10
+    },
+    "recommended_fields": {
+      "Electronics": ["dimensions", "weight", "compatibility", "certifications", "warranty"],
+      "Apparel": ["materials", "colors", "sizes", "care_instructions", "dimensions"],
+      "Home & Kitchen": ["dimensions", "weight", "materials", "care_instructions"],
+      "Beauty & Personal Care": ["materials", "certifications", "warranty", "country_of_origin"]
+    },
+    "recommended_weight": 40,
+    "nice_to_have_weight": 20
+  },
+  "translation_quality": {
+    "required_markets": ["es-ES", "fr-FR", "de-DE", "ja-JP"],
+    "penalty_per_missing_market": 25,
+    "penalty_untranslated_string": 10,
+    "length_ratio_acceptable": [0.7, 1.4],
+    "penalty_out_of_length_range": 15,
+    "required_translated_fields": ["title", "meta_description", "long_description", "features"]
+  },
+  "image_prompt_quality": {
+    "required_prompt_types": ["hero", "lifestyle", "detail"],
+    "penalty_per_missing_type": 33,
+    "min_words_per_prompt": 30,
+    "penalty_under_min_words": 20,
+    "must_include_negative_prompt": true,
+    "penalty_no_negative_prompt": 10,
+    "generic_phrase_penalties": {
+      "phrases": ["happy person", "smiling person", "generic background", "placeholder"],
+      "penalty_each": 5
+    }
+  },
+  "critical_failure_conditions": [
+    "More than 30% of products missing required fields",
+    "Any product with empty title or empty price",
+    "Complete absence of a required translation market",
+    "JSON output is invalid or cannot be parsed"
+  ]
+}

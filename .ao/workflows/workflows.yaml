@@ -1,0 +1,58 @@
+default_workflow_ref: enrich-catalog
+
+workflows:
+  - id: enrich-catalog
+    name: "Product Catalog Enrichment"
+    description: "Full pipeline: ingest raw products → SEO content → attribute extraction → image prompts → multi-market translation → QA review → finalize"
+    phases:
+      - ingest-products
+      - generate-seo-content
+      - extract-attributes
+      - create-image-prompts
+      - translate-markets
+      - qa-review:
+          on_verdict:
+            rework:
+              target: generate-seo-content
+            fail:
+              target: ingest-products
+          max_rework_attempts: 3
+      - finalize-catalog
+    post_success:
+      merge:
+        strategy: squash
+        target_branch: main
+        create_pr: true
+        auto_merge: true
+        cleanup_worktree: true
+
+  - id: seo-only
+    name: "SEO Content Refresh"
+    description: "Regenerate SEO content and attributes for already-ingested products without re-ingesting raw data"
+    phases:
+      - generate-seo-content
+      - extract-attributes
+      - create-image-prompts
+      - translate-markets
+      - qa-review:
+          on_verdict:
+            rework:
+              target: generate-seo-content
+            fail:
+              target: generate-seo-content
+          max_rework_attempts: 2
+      - finalize-catalog
+
+  - id: translate-only
+    name: "Translation Update"
+    description: "Re-run translation pass only — use when adding new markets or updating locale configs"
+    phases:
+      - translate-markets
+      - qa-review:
+          on_verdict:
+            rework:
+              target: translate-markets
+            fail:
+              target: translate-markets
+          max_rework_attempts: 2
+      - finalize-catalog

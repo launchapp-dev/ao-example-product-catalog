@@ -1,0 +1,68 @@
+{
+  "brand_voice": {
+    "tone": "confident, informative, customer-focused",
+    "avoid": ["cheapest", "best ever", "amazing", "incredible", "revolutionary", "game-changer"],
+    "prefer": ["precision", "quality", "engineered for", "designed to", "built to last", "trusted by"],
+    "reading_level": "8th grade",
+    "perspective": "second person (you/your)"
+  },
+  "title_rules": {
+    "max_chars": 60,
+    "min_chars": 30,
+    "structure": "[Brand] [Product Name] - [Key Feature/Differentiator]",
+    "include_keywords": true,
+    "avoid_in_title": ["the", "a", "an", "and", "for", "with", "in"],
+    "capitalize": "title_case"
+  },
+  "meta_description_rules": {
+    "max_chars": 155,
+    "min_chars": 120,
+    "must_include_cta": true,
+    "cta_examples": ["Shop now", "Free shipping", "Order today", "Learn more"],
+    "no_trailing_ellipsis": true,
+    "include_price_signal": false
+  },
+  "long_description_rules": {
+    "min_words": 300,
+    "max_words": 500,
+    "min_paragraphs": 3,
+    "structure": ["opening_hook", "key_benefits", "use_cases", "technical_details", "cta"],
+    "keyword_density": "1-2%",
+    "primary_keyword_in_first_100_words": true,
+    "readability_score_target": "60-70 Flesch-Kincaid"
+  },
+  "features_rules": {
+    "min_bullets": 5,
+    "max_bullets": 8,
+    "max_chars_per_bullet": 120,
+    "start_with_capitalized_benefit": true,
+    "include_numbers_where_possible": true
+  },
+  "keywords_rules": {
+    "min_keywords": 10,
+    "max_keywords": 15,
+    "mix": {
+      "short_tail": "2-3 words, 30% of list",
+      "long_tail": "4+ words, 50% of list",
+      "question_based": "starts with what/how/best/where, 20% of list"
+    }
+  },
+  "category_overrides": {
+    "Electronics": {
+      "emphasize": ["compatibility", "specs", "warranty", "certifications"],
+      "tone_adjustment": "more technical"
+    },
+    "Apparel": {
+      "emphasize": ["fit", "materials", "care instructions", "size guide"],
+      "tone_adjustment": "lifestyle-oriented"
+    },
+    "Home & Kitchen": {
+      "emphasize": ["ease of use", "durability", "dimensions", "care"],
+      "tone_adjustment": "practical and aspirational"
+    },
+    "Beauty & Personal Care": {
+      "emphasize": ["ingredients", "skin type suitability", "results", "certifications"],
+      "tone_adjustment": "benefit-focused and reassuring"
+    }
+  }
+}

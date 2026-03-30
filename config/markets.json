@@ -1,0 +1,63 @@
+{
+  "default_locale": "en-US",
+  "target_markets": [
+    {
+      "locale": "es-ES",
+      "language": "Spanish",
+      "region": "Spain",
+      "currency": "EUR",
+      "title_max_chars": 60,
+      "meta_description_max_chars": 155,
+      "tone": "formal_approachable",
+      "formality": "vosotros",
+      "measurement_system": "metric",
+      "notes": "Spain uses metric system exclusively. Use formal but approachable tone. Avoid Latin American Spanish idioms. Numbers: use period as thousands separator and comma as decimal (1.000,00)."
+    },
+    {
+      "locale": "fr-FR",
+      "language": "French",
+      "region": "France",
+      "currency": "EUR",
+      "title_max_chars": 60,
+      "meta_description_max_chars": 155,
+      "tone": "formal_elegant",
+      "formality": "vous",
+      "measurement_system": "metric",
+      "notes": "French consumers value elegance and precision. Avoid American hyperbole and superlatives. Use 'vous' formal address throughout. Accent marks are mandatory — never drop them. Numbers: use espace insécable as thousands separator."
+    },
+    {
+      "locale": "de-DE",
+      "language": "German",
+      "region": "Germany",
+      "currency": "EUR",
+      "title_max_chars": 60,
+      "meta_description_max_chars": 155,
+      "tone": "direct_technical",
+      "formality": "Sie",
+      "measurement_system": "metric",
+      "notes": "Germans appreciate directness, technical accuracy, and precise specifications. Use formal 'Sie' address. Compound words are natural — use them. Avoid vague marketing language. Emphasize quality, durability, and technical specs. Numbers: use period as thousands separator, comma as decimal."
+    },
+    {
+      "locale": "ja-JP",
+      "language": "Japanese",
+      "region": "Japan",
+      "currency": "JPY",
+      "title_max_chars": 40,
+      "meta_description_max_chars": 120,
+      "tone": "polite_formal",
+      "formality": "keigo",
+      "measurement_system": "metric",
+      "notes": "Use polite formal register (丁寧語/teineigo). Emphasize craftsmanship, reliability, and quality. Keep sentences shorter than English equivalents. Use katakana for brand names and foreign product terms. Avoid contractions and casual language. Upcycled/eco messaging resonates well."
+    }
+  ],
+  "do_not_translate": [
+    "SKU codes",
+    "Product IDs",
+    "Price amounts",
+    "Currency codes",
+    "Numeric dimensions and weights",
+    "Model numbers",
+    "Technical standards (USB-C, Bluetooth 5.3, etc.)",
+    "Globally recognized brand names (unless local variant known)"
+  ]
+}
